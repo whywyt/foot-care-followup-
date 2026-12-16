@@ -1,0 +1,15 @@
+# 核心依赖
+numpy>=1.24.0
+pandas>=2.0.0
+opencv-python>=4.8.0
+Pillow>=10.0.0
+PyYAML>=6.0
+
+# 检测模型（轻量化 YOLO）
+ultralytics>=8.1.0
+
+# 可视化
+matplotlib>=3.7.0
+
+# 测试
+pytest>=7.4.0

@@ -1,0 +1,25 @@
+# 足安随访 - 系统配置
+
+# 检测模型配置
+detection:
+  model_path: "yolov8n.pt"      # 轻量化 YOLOv8-nano 权重
+  conf_threshold: 0.25          # 置信度阈值
+  iou_threshold: 0.45           # NMS IoU 阈值
+  input_size: 640               # 推理输入尺寸
+  device: "auto"                # auto / cpu / cuda
+
+# 面积估计配置（cm²/像素），需按采集设备标定
+area:
+  cm2_per_pixel: 0.0009
+  min_area_cm2: 0.01
+
+# Wagner 分级辅助阈值
+wagner:
+  shallow_depth_mm: 2.0         # 浅表/深部分界
+  deep_depth_mm: 5.0
+
+# 随访趋势分析配置
+followup:
+  improvement_ratio: -0.15      # 面积下降超过 15% 判定改善
+  worsening_ratio: 0.10         # 面积上升超过 10% 判定恶化
+  min_records: 3                # 趋势分析最少记录数
