@@ -1,15 +1,23 @@
 /* 足安随访 Web 工作台 · 零构建原生 ES Module
-   说明：所有请求同源，JWT 存 localStorage；图片通过 fetch(blob) 加载，避免把令牌放进 URL。 */
+   同源部署（uvicorn / Nginx）：API_BASE 为空，所有请求走当前域名。
+   GitHub Pages 静态托管：在登录页填后端地址，或用 ?api=https://... 指定。
+   JWT 存 localStorage；图片通过 fetch(blob) 加载，避免把令牌放进 URL。 */
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 后端基址优先级：URL 查询参数 ?api= > localStorage > 同源（空串）
+const _qpApi = new URLSearchParams(location.search).get('api');
+if (_qpApi) localStorage.setItem('za_api_base', _qpApi);
+const API_BASE = (localStorage.getItem('za_api_base') || '').replace(/\/+$/, '');
+const apiUrl = (p) => (/^https?:\/\//i.test(p) ? p : API_BASE + p);
 
 const S = { token: localStorage.getItem('za_token') || '', user: null, meta: null, view: 'list' };
 
 async function api(path, opts = {}) {
   const headers = { ...(opts.headers || {}) };
   if (S.token) headers['Authorization'] = `Bearer ${S.token}`;
-  const res = await fetch(path, { ...opts, headers });
+  const res = await fetch(apiUrl(path), { ...opts, headers });
   let data = null;
   try { data = await res.json(); } catch { data = {}; }
   if (!res.ok) {
@@ -23,7 +31,7 @@ async function api(path, opts = {}) {
   return data;
 }
 async function imgBlob(url) {
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${S.token}` } });
+  const res = await fetch(apiUrl(url), { headers: { Authorization: `Bearer ${S.token}` } });
   if (!res.ok) return '';
   return URL.createObjectURL(await res.blob());
 }
@@ -36,6 +44,17 @@ function tag(text, cls = 'gray') { return `<span class="tag ${cls}">${esc(text)}
 function fmt(t) { return t ? String(t).replace('T', ' ').slice(0, 16) : '—'; }
 
 /* ---------------- 登录 ---------------- */
+// 后端地址设置：仅静态托管（GitHub Pages）时需要填写；同源部署留空即可
+const $apiBase = $('#api-base');
+if ($apiBase) {
+  $apiBase.value = API_BASE;
+  $apiBase.addEventListener('change', () => {
+    const v = $apiBase.value.trim().replace(/\/+$/, '');
+    if (v) localStorage.setItem('za_api_base', v); else localStorage.removeItem('za_api_base');
+    const u = new URL(location.href); u.searchParams.delete('api');
+    location.href = u.toString();
+  });
+}
 $('#btn-login').onclick = async () => {
   $('#login-err').textContent = '';
   try {
@@ -46,7 +65,12 @@ $('#btn-login').onclick = async () => {
     S.token = d.access_token; S.user = d.user;
     localStorage.setItem('za_token', S.token);
     await boot();
-  } catch (e) { $('#login-err').textContent = e.message; }
+  } catch (e) {
+    const noBackend = !API_BASE && /github\.io$/i.test(location.hostname);
+    $('#login-err').textContent = noBackend
+      ? '静态站点未配置后端：请在上方填写后端 HTTPS 地址后再登录。'
+      : e.message;
+  }
 };
 $('#p').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btn-login').click(); });
 $('#btn-logout').onclick = () => {

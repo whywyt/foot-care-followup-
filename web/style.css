@@ -117,3 +117,7 @@ tr:hover td{background:#FAFCFB}
 .scrollbox table{font-size:12px}
 .scrollbox th{position:sticky;top:0;z-index:1}
 .scrollbox code{font-size:11px;color:var(--ink);background:var(--teal-l);padding:2px 5px;border-radius:4px}
+
+/* GitHub Pages 静态托管：后端地址设置行 */
+.login-card label.api-base-row{border-top:1px dashed var(--line);padding-top:14px;margin-top:18px}
+.login-card label.api-base-row input{font-size:12px}

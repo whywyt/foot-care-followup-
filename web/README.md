@@ -1,34 +1,67 @@
-# 足安随访 · 医院端 Web 工作台（前端代码）
+# 足安随访 · 医院端 Web 工作台（同源部署 / Pages 适配版）
 
-零构建、无第三方依赖的原生 HTML/CSS/ES Module 前端，来自项目 `backend/web/`，由 FastAPI 通过 `StaticFiles` 同源托管。
+零构建的原生 HTML / CSS / ES Module 前端，位于 `whywyt/foot-care-followup-` 仓库的 `web/` 目录
+（同仓库还有训练、复现与数据集相关代码）。
+
+本版同时支持**同源部署**与 **GitHub Pages 静态托管**：后端地址可配置，留空即走同源，
+因此不影响既有 `uvicorn` / Nginx 同源部署方式。
+
+## 部署方式
+
+| 方式 | 前端地址 | 后端地址怎么配 |
+|---|---|---|
+| A 同源部署（推荐院内网） | 后端 StaticFiles 同源托管 `http://<host>:8765/` | **留空**，所有请求走当前域名 |
+| A 仓库 Pages | `https://whywyt.github.io/foot-care-followup-/web/` | 登录页「后端地址」输入框，或 `?api=https://...` |
+| B 独立仓库 Pages（`whywyt/zu-an-followup-web`） | `https://whywyt.github.io/zu-an-followup-web/` | 同上 |
+
+`API_BASE` 优先级：`?api=` 查询参数 > `localStorage['za_api_base']` > 空（同源）。
+登录页输入框改动后会自动刷新并持久化到 localStorage；清空即回到同源模式。
+`apiUrl()` 对后端返回的绝对 URL 原样使用，相对路径则拼接 `API_BASE`。
+
+## 后端要求（Pages 方式必读）
+
+1. 后端必须与 Pages **同为 HTTPS**。Pages 是 HTTPS 站点，浏览器会拦截 `http://` 请求（mixed content）。
+   院内部署请用 Nginx 反向代理 + 证书，见 `docs/PhaseA-网页部署步骤.md`。
+   本地 `http://127.0.0.1:8765` 只能在浏览器手动放行「不安全内容」时用于调试，不是可用方案。
+2. 允许跨域：`backend/app/main.py` 在 `APP_ENV=dev` 时 `CORS_ORIGINS=["*"]`；
+   生产环境必须显式配置 `CORS_ORIGINS`，加入 `https://whywyt.github.io`（origin 只含协议+域名，
+   同一条配置同时覆盖 A、B 两个 Pages 站点），否则跨域登录会被拒。
+3. 无后端时页面能正常打开并显示登录页，但登录会提示「静态站点未配置后端」。
+
+## 本地运行（方式 A）
+
+```bash
+cd zu-an-followup/backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8765
+# 打开 http://127.0.0.1:8765/
+```
+
+演示账号：`doctor / doctor123`（医院医生）、`admin / admin123`；接口文档 `/docs`。
+
+## 相对原同源版做的改动（仅 4 处）
+
+- `index.html`：资源引用由 `/style.css`、`/app.js` 改为 `./style.css`、`./app.js`（适配项目站点子路径）；登录卡片增加「后端地址」输入。
+- `app.js`：新增 `API_BASE` / `apiUrl()`，`api()` 与 `imgBlob()` 的请求经它拼接；未配置后端时给出明确提示。
+- `style.css`：新增 `.api-base-row` 一行样式。
+- `.nojekyll`：跳过 Jekyll 处理（Pages source 为 `/web` 时放在本目录）。
+
+业务逻辑、接口路径、JWT 存储方式、样式与原版完全一致；`API_BASE` 为空时请求 URL 与改造前逐字相同。
+
+## 功能清单
+
+随访列表 / 详情、新建随访（图片上传与分割结果查看）、愈合趋势、历史随访批量导入（CSV、预演、幂等）、审计日志、Wagner 分级确认、报告查看；按角色收口写操作入口（后端同样做 RBAC）。
+
+## 口径红线
+
+- 未完成面积标定（`CM2_PER_PIXEL` 为空）时，面积结果为**无量纲相对量，不可换算 cm²**；导入器对 cm² 列会拒绝。
+- 分级结果是规则链（Wagner + 趋势）输出，不是 AI 看图判级；`degraded` 状态下为 heuristic 兜底，仅用于链路与界面验证。
+- 本系统为辅助决策参考，不替代医师判断。
 
 ## 文件
 
 | 文件 | 说明 |
-|------|------|
-| `index.html` | 页面骨架、登录层、顶栏与六个视图容器 |
-| `style.css` | 零构建样式，深墨青 + 暖橙配色（沿用路演 PPT） |
-| `app.js` | 登录、随访列表/详情、新建随访、趋势图、历史台账导入、审计 |
-
-## 运行
-
-需配合后端服务（不在本目录）：
-
-```bash
-cd backend
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8765
-```
-
-打开 <http://127.0.0.1:8765/>，演示账号 `doctor / doctor123`（医院医生）、`admin / admin123`。接口文档在 `/docs`。
-
-关键点：所有请求**同源**，因此部署到院内服务器时前端无需改动（见 `docs/PhaseA-网页部署步骤.md` 同源托管方案）；JWT 存 `localStorage`，影像通过 `fetch(blob)` 加载，避免令牌出现在 URL。
-
-## 功能与口径
-
-- 随访列表 / 详情（创面影像 + 分割掩膜叠加、Wagner 可解释规则链、医师确认覆盖、结构化报告）
-- 新建随访：上传照片跑通「分割 → 分级 → 趋势 → 报告」闭环
-- 相对面积趋势图（SVG 原生绘制）
-- 历史随访台账导入：**预演校验 → 通过 → 二次确认 → 正式导入**，逐行 422 错误清单、幂等键、单事务；仅医生/管理员可见入口（后端同样做 RBAC）
-- 审计日志（仅 admin）
-
-口径红线：面积结果为**无量纲相对面积**（像素面积 / 图像面积）；未完成物理面积标定时不可换算 cm²，CSV 含 cm² 相关列会被直接拒绝。分级由结构化临床字段的规则链给出，**并非 AI 从图像直接判级**，需医院医生确认后方为最终结论。系统输出仅作辅助决策参考，不替代医师判断。
+|---|---|
+| `index.html` | 页面骨架、登录卡片、导航 |
+| `app.js` | 全部交互与接口调用（原生 ES Module） |
+| `style.css` | 零构建样式 |
+| `.nojekyll` | GitHub Pages 跳过 Jekyll |

@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>足安随访 · 医院端工作台</title>
-<link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="./style.css" />
 </head>
 <body>
 <div id="login" class="login-wrap">
@@ -14,7 +14,11 @@
     <label>密码<input id="p" type="password" autocomplete="current-password" placeholder="doctor123" /></label>
     <button id="btn-login" class="btn primary">登 录</button>
     <p id="login-err" class="err"></p>
-    <p class="hint">演示账号：doctor / doctor123（医院医生）、admin / admin123</p>
+    <label class="api-base-row">后端地址（同源部署留空）
+      <input id="api-base" placeholder="https://your-hospital.example.com" spellcheck="false" />
+    </label>
+    <p class="hint">演示账号：doctor / doctor123（医院医生）、admin / admin123<br />
+      GitHub Pages 静态托管需填后端 HTTPS 地址；同源部署（uvicorn / Nginx）留空即可。</p>
   </div>
 </div>
 
@@ -42,6 +46,6 @@
   </main>
   <footer class="foot">辅助决策参考，不替代医师判断 · 未完成面积标定，面积结果为无量纲相对量，不可换算 cm²</footer>
 </div>
-<script type="module" src="/app.js"></script>
+<script type="module" src="./app.js"></script>
 </body>
 </html>
