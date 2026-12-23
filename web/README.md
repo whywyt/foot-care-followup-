@@ -13,6 +13,7 @@
 | A 同源部署（推荐院内网） | 后端 StaticFiles 同源托管 `http://<host>:8765/` | **留空**，所有请求走当前域名 |
 | A 仓库 Pages | `https://whywyt.github.io/foot-care-followup-/` | 登录页「后端地址」输入框，或 `?api=https://...` |
 | B 独立仓库 Pages（`whywyt/zu-an-followup-web`） | `https://whywyt.github.io/zu-an-followup-web/` | 同上 |
+| C 独立 Workers（Cloudflare） | `https://zu-an-followup-web.2249471196.workers.dev/` | 同上 |
 
 `API_BASE` 优先级：`?api=` 查询参数 > `localStorage['za_api_base']` > 空（同源）。
 登录页输入框改动后会自动刷新并持久化到 localStorage；清空即回到同源模式。
@@ -24,8 +25,10 @@
    院内部署请用 Nginx 反向代理 + 证书，见 `docs/PhaseA-网页部署步骤.md`。
    本地 `http://127.0.0.1:8765` 只能在浏览器手动放行「不安全内容」时用于调试，不是可用方案。
 2. 允许跨域：`backend/app/main.py` 在 `APP_ENV=dev` 时 `CORS_ORIGINS=["*"]`；
-   生产环境必须显式配置 `CORS_ORIGINS`，加入 `https://whywyt.github.io`（origin 只含协议+域名，
-   同一条配置同时覆盖 A、B 两个 Pages 站点），否则跨域登录会被拒。
+   生产环境必须显式配置 `CORS_ORIGINS`（origin 只含协议 + 域名，不含路径），至少包含
+   `https://whywyt.github.io`（同一条覆盖 A、B 两个 GitHub Pages 站点）与
+   `https://zu-an-followup-web.2249471196.workers.dev`（Cloudflare Workers 站点），以及院内自定义域；
+   否则跨域登录会被拒。
 3. 无后端时页面能正常打开并显示登录页，但登录会提示「静态站点未配置后端」。
 
 ## 本地运行（方式 A）
