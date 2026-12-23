@@ -11,7 +11,7 @@
 | 方式 | 前端地址 | 后端地址怎么配 |
 |---|---|---|
 | A 同源部署（推荐院内网） | 后端 StaticFiles 同源托管 `http://<host>:8765/` | **留空**，所有请求走当前域名 |
-| A 仓库 Pages | `https://whywyt.github.io/foot-care-followup-/web/` | 登录页「后端地址」输入框，或 `?api=https://...` |
+| A 仓库 Pages | `https://whywyt.github.io/foot-care-followup-/` | 登录页「后端地址」输入框，或 `?api=https://...` |
 | B 独立仓库 Pages（`whywyt/zu-an-followup-web`） | `https://whywyt.github.io/zu-an-followup-web/` | 同上 |
 
 `API_BASE` 优先级：`?api=` 查询参数 > `localStorage['za_api_base']` > 空（同源）。
